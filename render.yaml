@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: password-vault-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_ENV
+        value: production
+      - key: DJANGO_PROXY_MODE
+        value: render
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
