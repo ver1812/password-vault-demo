@@ -1,5 +1,7 @@
 # Password Vault
 
+[Try the live demo](https://password-vault-demo.onrender.com/) · [Release and verification](RELEASE-CHECKLIST.md)
+
 A browser-encrypted vault for fictional credentials. This portfolio demo shows how sign-in, client-side encryption, encrypted synchronisation, and a user-held recovery key can work together. Use sample values such as `example.test` and passwords created only for this walkthrough.
 
 ## Try it locally
