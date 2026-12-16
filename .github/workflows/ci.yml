@@ -1,0 +1,26 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait
+      - run: docker compose exec -T app python manage.py test
+      - run: docker compose run --build --rm browser npm test
+      - run: docker compose run --rm browser
+      - if: failure()
+        run: docker compose logs app
+      - if: always()
+        run: docker compose down --volumes
