@@ -6,21 +6,50 @@ on:
 permissions:
   contents: read
 jobs:
-  dependency-review:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
   verify:
+    runs-on: ubuntu-24.04
+    env:
+      DATABASE_URL: postgresql://vault:ci-only@127.0.0.1:5432/vault
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Configure disposable PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "CREATE ROLE vault LOGIN CREATEDB PASSWORD 'ci-only'"
+          sudo -u postgres createdb -O vault vault
+      - run: pip install -r backend/requirements.txt
+      - run: npm ci
+        working-directory: frontend
+      - name: Build and verify client
+        working-directory: frontend
+        run: |
+          npm run build
+          npm test
+          npx playwright install --with-deps --only-shell chromium
+      - name: Check migrations and database behavior
+        working-directory: backend
+        run: |
+          python manage.py makemigrations --check --dry-run
+          python manage.py test
+          python manage.py migrate --noinput
+      - name: Rehearse encrypted vault in Chromium
+        run: |
+          (cd backend && exec gunicorn config.wsgi:application) &
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/api/health/
+          npm --prefix frontend run test:browser
+  dependency-review:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose up --build --wait
-      - run: docker compose exec -T app python manage.py test
-      - run: docker compose run --build --rm browser npm test
-      - run: docker compose run --rm browser
-      - if: failure()
-        run: docker compose logs app
-      - if: always()
-        run: docker compose down --volumes
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pipx run pip-audit -r backend/requirements.txt
+      - run: npm audit --audit-level=high
+        working-directory: frontend
