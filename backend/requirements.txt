@@ -1,4 +1,4 @@
-Django==5.2.19
+Django==5.2.20
 argon2-cffi==25.1.0
 gunicorn==25.3.0
 psycopg[binary]==3.3.9
