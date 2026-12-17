@@ -62,6 +62,20 @@ test("encrypted entries survive reload and user-held recovery", async ({ page })
   expect(first.length).toBe(24);
   await generator.getByText("Regenerate").click();
   expect((await preview.innerText()) === first).toBe(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  });
+  await generator.getByText("Copy password").click();
+  await expect(generator.getByRole("status")).toContainText("Clipboard unavailable");
+  await page.evaluate(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+    Object.defineProperty(crypto, "getRandomValues", { configurable: true, value: () => { throw new Error("unavailable"); } });
+  });
+  await generator.getByText("Regenerate").click();
+  await expect(generator.getByRole("status")).toContainText("Secure generation failed");
+  await expect(generator.getByText("Use password")).toBeDisabled();
+  await expect(preview).toBeEmpty();
+  await page.evaluate(() => { Reflect.deleteProperty(crypto, "getRandomValues"); });
   await generator.getByText("Cancel").click();
   expect((await password.inputValue()) === sample.password).toBe(true);
   await openGenerator.click();

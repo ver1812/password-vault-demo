@@ -45,6 +45,7 @@ export function Generator({ disabled, onUse }: Props) {
       dialog.current?.showModal();
     }}>Generate password</button>
     <dialog ref={dialog} className="generator" aria-labelledby="generator-title" onClose={() => {
+      if (dialog.current?.open) return;
       generation.current++;
       setPreview(null);
       setMessage("");
