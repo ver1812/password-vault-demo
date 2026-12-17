@@ -51,7 +51,42 @@ test("encrypted entries survive reload and user-held recovery", async ({ page })
   await page.getByLabel("Label", { exact: true }).fill(sample.label);
   await page.getByLabel("Site URL", { exact: true }).fill(sample.url);
   await page.getByLabel("Username", { exact: true }).fill(sample.username);
-  await page.getByLabel("Password", { exact: true }).fill(sample.password);
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill(sample.password);
+  const generator = page.getByRole("dialog");
+  const openGenerator = page.getByRole("button", { name: "Generate password" });
+  const writes = requestBodies.length;
+  await openGenerator.click();
+  const preview = generator.locator("code");
+  const first = await preview.innerText();
+  expect(first.length).toBe(24);
+  await generator.getByText("Regenerate").click();
+  expect((await preview.innerText()) === first).toBe(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  });
+  await generator.getByText("Copy password").click();
+  await expect(generator.getByRole("status")).toContainText("Clipboard unavailable");
+  await page.evaluate(() => {
+    Reflect.deleteProperty(navigator, "clipboard");
+    Object.defineProperty(crypto, "getRandomValues", { configurable: true, value: () => { throw new Error("unavailable"); } });
+  });
+  await generator.getByText("Regenerate").click();
+  await expect(generator.getByRole("status")).toContainText("Secure generation failed");
+  await expect(generator.getByText("Use password")).toBeDisabled();
+  await expect(preview).toBeEmpty();
+  await page.evaluate(() => { Reflect.deleteProperty(crypto, "getRandomValues"); });
+  await generator.getByText("Cancel").click();
+  expect((await password.inputValue()) === sample.password).toBe(true);
+  await openGenerator.click();
+  await generator.getByRole("slider").press("End");
+  await generator.getByLabel(/Exclude similar/).check();
+  sample.password = await preview.innerText();
+  expect(sample.password.length).toBe(128);
+  expect(/[0Oo1Il|]/.test(sample.password)).toBe(false);
+  await generator.getByText("Use password").click();
+  expect((await password.inputValue()) === sample.password).toBe(true);
+  expect(requestBodies.length).toBe(writes);
   await page.getByLabel("Notes", { exact: true }).fill(sample.notes);
   await page.getByRole("button", { name: "Save login" }).click();
   await expect(page.getByRole("button", { name: sample.label })).toBeVisible();
@@ -99,10 +134,15 @@ test("encrypted entries survive reload and user-held recovery", async ({ page })
   await expect(page.getByRole("button", { name: sample.label })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+  await page.getByRole("button", { name: "Edit login" }).click();
+  await openGenerator.click();
+  await generator.getByRole("slider").press("End");
+  expect(await generator.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.clock.fastForward(5 * 60 * 1000 + 1);
   await expect(page.getByRole("button", { name: "Unlock vault" })).toBeVisible();
   await expect(page.getByRole("button", { name: sample.label })).toHaveCount(0);
 
+  await expect(generator).toHaveCount(0);
   let releaseResponse!: () => void;
   const heldResponse = new Promise<void>((done) => { releaseResponse = done; });
   let markStarted!: () => void;

@@ -120,3 +120,14 @@ a { color: var(--green); text-underline-offset: 3px; }
   .empty { min-height: 190px; }
   footer { font-size: 11px; }
 }
+
+.generate { justify-self: start; margin-top: -8px; }
+.generator { width: min(460px, 94vw); border: 1px solid var(--line); border-radius: 18px; padding: clamp(16px, 4vw, 28px); color: var(--ink); background: var(--paper); }
+.generator[open] { display: grid; gap: 16px; }
+.generator::backdrop { background: rgb(10 31 26 / 55%); }
+.generator .preview { border-radius: 8px; background: #e9efe5; padding: 14px; min-height: 52px; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; user-select: all; }
+.generator label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.generator input { accent-color: var(--green); padding: 0; }
+.generator input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
+.generator .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.generator .actions:last-child { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 16px; }

@@ -1,3 +1,4 @@
+import { Generator } from "./PasswordGenerator";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useScopedApi, ApiError } from "./api";
@@ -194,6 +195,7 @@ export function Entries({ vault, vaultKey, alive, expired, lock, rotate }: Props
         <label>Site URL<input type="url" disabled={busy} value={draft.entry.url} placeholder="https://example.com" onChange={e => update("url", e.target.value)} required /></label>
         <label>Username<input disabled={busy} value={draft.entry.username} onChange={e => update("username", e.target.value)} required autoCapitalize="none" spellCheck={false} /></label>
         <label>Password<input type="password" autoComplete="off" disabled={busy} value={draft.entry.password} onChange={e => update("password", e.target.value)} required /></label>
+        <Generator disabled={busy} onUse={value => update("password", value)} />
         <label>Notes<textarea disabled={busy} value={draft.entry.notes} onChange={e => update("notes", e.target.value)} rows={3} /></label>
         <div className="actions"><button className="primary" disabled={busy || conflict}>Save login</button>
           <button type="button" className="outline" disabled={busy} onClick={() => { clean(); setDraft(null); }}>Cancel</button></div>
