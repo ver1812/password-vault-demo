@@ -1,14 +1,14 @@
 {
   "name": "password-vault",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "engines": { "node": "24.x" },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run tests/crypto.test.ts",
+    "test": "vitest run tests",
     "test:browser": "playwright test"
   },
   "dependencies": {
